@@ -72,15 +72,3 @@ export async function DELETE(request: NextRequest, { params }: Params) {
         return NextResponse.json({ message: error.message || 'Failed to delete product' }, { status: 500 });
     }
 }
-        return NextResponse.json({ message: 'Invalid product ID' }, { status: 400 });
-    }
-
-    try {
-        const deletedProduct = await wooCommerceApi.deleteProduct(id);
-        return NextResponse.json(deletedProduct);
-    } catch (error: any) {
-        console.error(error);
-        const errorMessage = error.response?.data?.message || error.message || 'Failed to delete product.';
-        return NextResponse.json({ message: errorMessage }, { status: 500 });
-    }
-}
