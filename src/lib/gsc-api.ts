@@ -31,10 +31,14 @@ export async function getGscTopQueries(days: number = 30) {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
+            const privateKey = GOOGLE_PRIVATE_KEY
+                .replace(/^["']|["']$/g, '')
+                .replace(/\\n/g, '\n');
+
             const auth = new google.auth.JWT(
                 GOOGLE_SERVICE_ACCOUNT_EMAIL,
                 undefined,
-                GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+                privateKey,
                 ['https://www.googleapis.com/auth/webmasters.readonly']
             );
 

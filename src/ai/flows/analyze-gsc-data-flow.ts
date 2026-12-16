@@ -33,7 +33,13 @@ const analyzeGscFlow = ai.defineFlow(
     outputSchema: GscAnalysisOutputSchema,
   },
   async (gscData) => {
-    const gscDataString = JSON.stringify(gscData, null, 2);
+    const compactData = gscData.slice(0, 35).map((row: any) => ({
+      query: row.keys?.[0] ?? row.query ?? '',
+      clicks: row.clicks ?? 0,
+      impressions: row.impressions ?? 0,
+      position: typeof row.position === 'number' ? Math.round(row.position * 10) / 10 : undefined,
+    }));
+    const gscDataString = JSON.stringify(compactData);
 
     const prompt = `You are the lead SEO analyst for Zenbaba Furniture, the premier woodworking company in Addis Ababa, Ethiopia.
 Your task is to analyze data from Google Search Console and distill it into business intelligence for the FURNITURE industry.

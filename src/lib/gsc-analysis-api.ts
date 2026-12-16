@@ -38,12 +38,13 @@ export async function getGscAnalysis(): Promise<Partial<GscAnalysisOutput>> {
  * It also updates the in-memory cache.
  */
 export async function saveGscAnalysis(analysis: GscAnalysisOutput): Promise<void> {
+    appCache.set(GSC_ANALYSIS_CACHE_KEY, analysis);
     try {
         await fs.writeFile(analysisFilePath, JSON.stringify(analysis, null, 2), 'utf8');
-        appCache.set(GSC_ANALYSIS_CACHE_KEY, analysis);
-    } catch (error) {
-        console.error('Failed to save gsc-analysis.json file:', error);
-        throw new Error('Failed to save GSC analysis.');
+    } catch (error: any) {
+        // Serverless platforms (e.g. Netlify, Vercel) have a read-only filesystem at runtime.
+        // Keep the analysis in appCache and return it without failing the request.
+        console.warn('Could not persist gsc-analysis.json to disk (using in-memory cache):', error?.code || error?.message);
     }
 }
 
