@@ -2,19 +2,21 @@ import { genkit, type GenerateRequest } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 // Configure Genkit with the Google AI plugin.
-// The apiKey is read from the GOOGLE_API_KEY environment variable.
+// Supports both GOOGLE_API_KEY and GEMINI_API_KEY environment variables.
 export const ai = genkit({
   plugins: [
     googleAI({
-      apiKey: process.env.GOOGLE_API_KEY,
+      apiKey: process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY,
     }),
   ],
 });
 
-// Priority models: gemini-2.5-flash is stable and currently active; gemini-3.5-flash is secondary fallback
+// Primary: gemini-3.5-flash, with automatic failover to fast, stable alternatives
 const MODELS = [
-  'googleai/gemini-2.5-flash',
   'googleai/gemini-3.5-flash',
+  'googleai/gemini-3.6-flash',
+  'googleai/gemini-2.5-flash',
+  'googleai/gemini-3.1-flash-lite',
 ];
 
 /**
@@ -32,14 +34,22 @@ export async function generate(request: Omit<GenerateRequest, 'model'>) {
       } catch (error: any) {
         lastError = error;
         const msg = String(error?.message || '');
-        const isDemandOrRateLimit = msg.includes('503') || msg.includes('high demand') || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED');
+        const isTransientOrUnavailable =
+          msg.includes('503') ||
+          msg.includes('high demand') ||
+          msg.includes('429') ||
+          msg.includes('RESOURCE_EXHAUSTED') ||
+          msg.includes('404') ||
+          msg.includes('500') ||
+          msg.includes('fetch failed') ||
+          msg.includes('timeout');
 
-        if (!isDemandOrRateLimit) {
+        if (!isTransientOrUnavailable) {
           // Non-transient errors (like schema mismatch) should throw immediately
           throw error;
         }
 
-        console.warn(`[AI Generate] Model ${candidateModel} high demand/rate-limit (attempt ${attempt + 1}). Retrying...`);
+        console.warn(`[AI Generate] Model ${candidateModel} unavailable/rate-limited (attempt ${attempt + 1}). Retrying...`);
         // Jittered backoff (1s - 2s)
         await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
       }
